@@ -12,6 +12,7 @@
             font-family: 'Poppins', sans-serif;
             background-color: #0f172a;
             color: #e2e8f0;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .pixel-font { font-family: 'Press+Start+2P', cursive; }
@@ -21,26 +22,21 @@
             border: 4px solid #334155;
             transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             cursor: pointer;
+            touch-action: manipulation;
         }
 
         .card:hover:not(.locked) {
-            transform: scale(1.05);
+            transform: scale(1.02);
             border-color: #3498db;
-            box-shadow: 0 0 20px rgba(52, 152, 219, 0.4);
         }
 
-        .card.locked { opacity: 0.5; filter: grayscale(1); cursor: not-allowed; }
+        .card.locked { opacity: 0.4; filter: grayscale(1); cursor: not-allowed; }
         .card.completed { border-color: #2ecc71; background: #064e3b; }
 
-        .btn-gemini {
-            background: linear-gradient(135deg, #6366f1, #a855f7);
-            border: 2px solid #c084fc;
-        }
-
         .progress-bar {
-            height: 20px;
+            height: 16px;
             background: #334155;
-            border-radius: 10px;
+            border-radius: 99px;
             overflow: hidden;
         }
 
@@ -48,26 +44,27 @@
             height: 100%;
             background: linear-gradient(90deg, #3498db, #2ecc71);
             width: 0%;
-            transition: width 0.8s ease;
+            transition: width 1s ease-in-out;
         }
 
         .modal {
             display: none;
             position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.9);
+            inset: 0;
+            background: rgba(15, 23, 42, 0.95);
             z-index: 50;
             overflow-y: auto;
+            padding: 1rem;
             align-items: center;
             justify-content: center;
         }
 
         .spinner {
             border: 3px solid rgba(255,255,255,0.1);
-            border-top: 3px solid #a855f7;
+            border-top: 3px solid #3498db;
             border-radius: 50%;
-            width: 20px;
-            height: 20px;
+            width: 32px;
+            height: 32px;
             animation: spin 1s linear infinite;
         }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -81,156 +78,229 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
+            transition: opacity 0.5s ease;
         }
     </style>
 </head>
 <body class="p-4 md:p-8">
 
+    <!-- Memuat Data Overlay -->
     <div id="loading-overlay">
-        <div class="spinner w-12 h-12 mb-4"></div>
-        <p class="pixel-font text-[10px] text-blue-400">MEMUAT DATA...</p>
+        <div class="spinner mb-4"></div>
+        <p class="pixel-font text-[10px] text-blue-400 tracking-widest">MEMUAT DATA...</p>
     </div>
 
-    <header class="text-center mb-12">
-        <h1 class="pixel-font text-2xl md:text-3xl text-yellow-400 mb-4">Sains Master AI</h1>
-        <p class="text-slate-400 text-sm">ID Pelajar: <span id="user-id-display" class="text-indigo-300">...</span></p>
+    <header class="text-center mb-10 pt-4">
+        <h1 class="pixel-font text-xl md:text-3xl text-yellow-400 mb-3 tracking-tighter">Sains Master AI</h1>
+        <p class="text-slate-500 text-[10px] uppercase tracking-widest mb-2">Misi Sains Form 2</p>
         
-        <div class="max-w-md mx-auto mt-8 bg-slate-800/50 p-4 rounded-2xl border border-slate-700">
-            <div class="flex justify-between text-[10px] pixel-font text-slate-400 mb-2">
-                <span>XP: <span id="xp-display" class="text-white">0</span></span>
-                <span>PROGRESS: <span id="percent-display" class="text-white">0%</span></span>
+        <!-- Elemen ID yang sempat hilang dan menyebabkan error -->
+        <p class="text-[10px] text-slate-500 mb-6">ID PELAJAR: <span id="user-id-display" class="text-indigo-400 font-bold">SEDANG MEMUAT...</span></p>
+        
+        <div class="max-w-md mx-auto bg-slate-800/40 p-5 rounded-3xl border border-slate-700/50 backdrop-blur-sm">
+            <div class="flex justify-between text-[9px] pixel-font text-slate-400 mb-3">
+                <span>XP: <span id="xp-display" class="text-blue-400">0</span></span>
+                <span>LEVEL: <span id="percent-display" class="text-green-400">0%</span></span>
             </div>
             <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
         </div>
     </header>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-20" id="level-grid"></div>
+    <!-- Grid Tahap Permainan -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mb-20" id="level-grid"></div>
 
-    <div id="task-modal" class="modal p-4">
-        <div class="bg-slate-900 w-full max-w-2xl p-6 rounded-2xl border-2 border-slate-700 relative">
-            <button onclick="closeModal()" class="absolute top-4 right-4 text-2xl">&times;</button>
+    <!-- Modal Soalan -->
+    <div id="task-modal" class="modal">
+        <div class="bg-slate-900 w-full max-w-lg p-6 rounded-3xl border-2 border-slate-700 relative shadow-2xl">
+            <button onclick="closeModal()" class="absolute -top-2 -right-2 bg-red-500 text-white w-10 h-10 rounded-full text-xl shadow-lg">&times;</button>
             <div id="modal-content"></div>
         </div>
     </div>
 
-    <!-- Firebase & Logic -->
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
         import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-        import { getFirestore, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
-        // 注意：这里的配置在部署时会被环境自动替换
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sains-master-v3';
-        const apiKey = ""; // Gemini API Key 会由环境提供
-
-        let completedLevels = [];
-
-        // 简化的题目数据
         const quests = [
-            { day: 1, topic: "Biodiversiti", q: "Haiwan poikiloterma?", options: ["A. Kucing", "B. Katak"], correct: 1 },
-            { day: 2, topic: "Ekosistem", q: "Kitar air bermula dengan?", options: ["A. Penyejatan", "B. Kerpasan"], correct: 0 },
-            { day: 3, topic: "Nutrisi", q: "Vitamin C cegah?", options: ["A. Scurvy", "B. Riket"], correct: 0 },
-            { day: 4, topic: "Pencernaan", q: "Mula di mana?", options: ["A. Perut", "B. Mulut"], correct: 1 },
-            { day: 5, topic: "Kesihatan", q: "Penyakit berjangkit?", options: ["A. Panau", "B. Kanser"], correct: 0 },
-            { day: 6, topic: "Pertahanan", q: "Peringkat 1?", options: ["A. Kulit", "B. Antibodi"], correct: 0 },
-            { day: 7, topic: "Air", q: "Takat didih air tulen?", options: ["A. 100°C", "B. 90°C"], correct: 0 },
-            { day: 8, topic: "Tekanan", q: "Unit SI?", options: ["A. Pascal", "B. Newton"], correct: 0 },
-            { day: 9, topic: "Cahaya", q: "Laju cahaya?", options: ["A. 3x10^8 m/s", "B. 340 m/s"], correct: 0 },
-            { day: 10, topic: "Bintang", q: "Bintang terdekat?", options: ["A. Matahari", "B. Marikh"], correct: 0 },
-            { day: 11, topic: "Galaksi", q: "Nama galaksi kita?", options: ["A. Bima Sakti", "B. Andromeda"], correct: 0 },
-            { day: 12, topic: "Haba", q: "Haba mengalir dari?", options: ["A. Panas ke Sejuk", "B. Sejuk ke Panas"], correct: 0 },
-            { day: 13, topic: "Litar", q: "Arus diukur guna?", options: ["A. Ammeter", "B. Voltmeter"], correct: 0 },
-            { day: 14, topic: "Magnet", q: "Kutub sama akan?", options: ["A. Menolak", "B. Menarik"], correct: 0 },
-            { day: 15, topic: "Mesin", q: "Tuas Kelas 1?", options: ["A. Gunting", "B. Kereta sorong"], correct: 0 }
+            { day: 1, topic: "Biodiversiti", q: "Manakah haiwan poikiloterma (darah sejuk)?", options: ["A. Kucing", "B. Katak", "C. Burung"], correct: 1 },
+            { day: 2, topic: "Ekosistem", q: "Proses air bertukar jadi wap air?", options: ["A. Penyejatan", "B. Kondensasi"], correct: 0 },
+            { day: 3, topic: "Nutrisi", q: "Vitamin untuk cegah rabun malam?", options: ["A. Vitamin A", "B. Vitamin C"], correct: 0 },
+            { day: 4, topic: "Pencernaan", q: "Di manakah protein mula dicerna?", options: ["A. Mulut", "B. Perut"], correct: 1 },
+            { day: 5, topic: "Kesihatan", q: "Penyakit tidak berjangkit?", options: ["A. Kurap", "B. Diabetes"], correct: 1 },
+            { day: 6, topic: "Pertahanan", q: "Garis pertahanan pertama badan?", options: ["A. Kulit", "B. Vaksin"], correct: 0 },
+            { day: 7, topic: "Air", q: "Takat beku air tulen?", options: ["A. 0°C", "B. -10°C"], correct: 0 },
+            { day: 8, topic: "Tekanan", q: "Unit untuk mengukur tekanan?", options: ["A. Pascal (Pa)", "B. Newton (N)"], correct: 0 },
+            { day: 9, topic: "Cahaya", q: "Cahaya bergerak paling laju dalam?", options: ["A. Vakum", "B. Air"], correct: 0 },
+            { day: 10, topic: "Bintang", q: "Warna bintang paling panas?", options: ["A. Merah", "B. Biru"], correct: 1 },
+            { day: 11, topic: "Galaksi", q: "Jenis galaksi Bima Sakti?", options: ["A. Berpusing (Spiral)", "B. Elips"], correct: 0 },
+            { day: 12, topic: "Haba", q: "Logam memuai apabila?", options: ["A. Dipanaskan", "B. Disejukkan"], correct: 0 },
+            { day: 13, topic: "Litar", q: "Alat menyukat voltan?", options: ["A. Ammeter", "B. Voltmeter"], correct: 1 },
+            { day: 14, topic: "Magnet", q: "Bumi mempunyai medan magnet?", options: ["A. Ya", "B. Tidak"], correct: 0 },
+            { day: 15, topic: "Mesin", q: "Contoh Tuas Kelas Kedua?", options: ["A. Kereta sorong", "B. Gunting"], correct: 0 }
         ];
 
-        // 核心功能：保存进度
+        let completedLevels = [];
+        let isOffline = false;
+
+        async function startApp() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    const auth = getAuth(app);
+                    const db = getFirestore(app);
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'sains-master-v3';
+
+                    onAuthStateChanged(auth, async (user) => {
+                        if (user) {
+                            const displayElem = document.getElementById('user-id-display');
+                            if (displayElem) displayElem.innerText = user.uid.substring(0, 8).toUpperCase();
+                            
+                            const userRef = doc(db, 'artifacts', appId, 'users', user.uid, 'data', 'progress');
+                            onSnapshot(userRef, (snap) => {
+                                if (snap.exists()) completedLevels = snap.data().completedLevels || [];
+                                updateUI();
+                            }, () => enterOfflineMode());
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    });
+                } else {
+                    enterOfflineMode();
+                }
+            } catch (e) {
+                console.error("Firebase init failed", e);
+                enterOfflineMode();
+            }
+
+            setTimeout(() => {
+                const loader = document.getElementById('loading-overlay');
+                if (loader && loader.style.display !== 'none') enterOfflineMode();
+            }, 3000);
+        }
+
+        function enterOfflineMode() {
+            isOffline = true;
+            const displayElem = document.getElementById('user-id-display');
+            if (displayElem) displayElem.innerText = "GITHUB-USER";
+            
+            const local = localStorage.getItem('sains_progress');
+            if (local) completedLevels = JSON.parse(local);
+            updateUI();
+        }
+
         async function saveProgress(day) {
-            if (!auth.currentUser) return;
             if (!completedLevels.includes(day)) {
                 completedLevels.push(day);
-                const userRef = doc(db, 'artifacts', appId, 'users', auth.currentUser.uid, 'data', 'progress');
-                await setDoc(userRef, { completedLevels }, { merge: true });
+                if (!isOffline) {
+                    try {
+                        const app = initializeApp(JSON.parse(__firebase_config));
+                        const auth = getAuth(app);
+                        const db = getFirestore(app);
+                        const user = auth.currentUser;
+                        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sains-master-v3';
+                        if (user) {
+                            const userRef = doc(db, 'artifacts', appId, 'users', user.uid, 'data', 'progress');
+                            await setDoc(userRef, { completedLevels }, { merge: true });
+                        }
+                    } catch (e) { console.log("Cloud save failed"); }
+                }
+                localStorage.setItem('sains_progress', JSON.stringify(completedLevels));
+                updateUI();
             }
         }
 
-        // 初始化网关
-        function renderGrid() {
+        function updateUI() {
             const grid = document.getElementById('level-grid');
+            if (!grid) return;
             grid.innerHTML = '';
+            
             quests.forEach((q, i) => {
                 const day = i + 1;
-                const isCompleted = completedLevels.includes(day);
+                const isDone = completedLevels.includes(day);
                 const isLocked = day > (completedLevels.length + 1);
-                const div = document.createElement('div');
-                div.className = `card p-6 rounded-2xl text-center ${isLocked ? 'locked' : ''} ${isCompleted ? 'completed' : ''}`;
-                div.onclick = () => !isLocked && openQuest(day);
-                div.innerHTML = `
-                    <p class="text-[8px] pixel-font text-slate-500 mb-2">DAY ${day}</p>
-                    <div class="text-3xl mb-4">${isCompleted ? '✅' : isLocked ? '🔒' : '🎯'}</div>
-                    <p class="text-xs font-bold">${q.topic}</p>
+                
+                const card = document.createElement('div');
+                card.className = `card p-4 rounded-3xl text-center flex flex-col items-center justify-center min-h-[140px] ${isLocked ? 'locked' : ''} ${isDone ? 'completed' : ''}`;
+                if (!isLocked) card.onclick = () => openQuest(day);
+                
+                card.innerHTML = `
+                    <p class="text-[7px] pixel-font text-slate-500 mb-2">MISI ${day}</p>
+                    <div class="text-2xl mb-2">${isDone ? '👑' : isLocked ? '🔒' : '🔥'}</div>
+                    <p class="text-[10px] font-bold leading-tight">${q.topic}</p>
                 `;
-                grid.appendChild(div);
+                grid.appendChild(card);
             });
-            
+
             const progress = (completedLevels.length / 15) * 100;
-            document.getElementById('progress-fill').style.width = progress + '%';
-            document.getElementById('percent-display').innerText = Math.round(progress) + '%';
-            document.getElementById('xp-display').innerText = completedLevels.length * 100;
+            const bar = document.getElementById('progress-fill');
+            const pText = document.getElementById('percent-display');
+            const xpText = document.getElementById('xp-display');
+
+            if (bar) bar.style.width = progress + '%';
+            if (pText) pText.innerText = Math.round(progress) + '%';
+            if (xpText) xpText.innerText = completedLevels.length * 100;
+
+            const loader = document.getElementById('loading-overlay');
+            if (loader) {
+                loader.style.opacity = '0';
+                setTimeout(() => loader.style.display = 'none', 500);
+            }
         }
 
         window.openQuest = (day) => {
             const q = quests[day-1];
             const content = document.getElementById('modal-content');
+            if (!content) return;
             content.innerHTML = `
-                <h2 class="text-xl font-bold mb-4">Misi ${day}: ${q.topic}</h2>
-                <div class="bg-slate-800 p-4 rounded-xl mb-6">
-                    <p class="mb-4">${q.q}</p>
+                <div class="text-center mb-6">
+                    <p class="text-yellow-500 pixel-font text-[10px] mb-2">MISI ${day}</p>
+                    <h2 class="text-xl font-bold">${q.topic}</h2>
+                </div>
+                <div class="bg-slate-800/80 p-5 rounded-2xl mb-6 border border-slate-700">
+                    <p class="text-sm mb-6 leading-relaxed text-slate-200">${q.q}</p>
                     <div class="grid gap-3">
                         ${q.options.map((opt, i) => `
-                            <button onclick="checkAns(this, ${i}, ${q.correct}, ${day})" class="bg-slate-700 p-3 rounded-lg text-left hover:bg-slate-600 transition">
+                            <button onclick="checkAnswer(this, ${i}, ${q.correct}, ${day})" class="bg-slate-700/50 p-4 rounded-xl text-left text-sm hover:bg-slate-600 transition active:scale-95">
                                 ${opt}
                             </button>
                         `).join('')}
                     </div>
                 </div>
-                <div id="ai-box" class="hidden mt-4 p-3 bg-indigo-900/30 border border-indigo-500/30 rounded-lg text-sm italic"></div>
+                <p id="feedback" class="text-center font-bold text-sm h-4"></p>
             `;
             document.getElementById('task-modal').style.display = 'flex';
         };
 
-        window.checkAns = async (btn, idx, correct, day) => {
+        window.checkAnswer = async (btn, idx, correct, day) => {
+            const feedback = document.getElementById('feedback');
             if (idx === correct) {
-                btn.classList.add('bg-green-600');
+                btn.classList.add('bg-green-600', 'border-green-400');
+                if (feedback) {
+                    feedback.innerText = "TAHNIAH! JAWAPAN TEPAT.";
+                    feedback.className = "text-center font-bold text-sm text-green-400";
+                }
                 setTimeout(async () => {
                     await saveProgress(day);
                     closeModal();
-                }, 1000);
+                }, 1200);
             } else {
-                btn.classList.add('bg-red-600');
+                btn.classList.add('bg-red-600', 'border-red-400');
+                if (feedback) {
+                    feedback.innerText = "CUBA LAGI!";
+                    feedback.className = "text-center font-bold text-sm text-red-400";
+                }
+                setTimeout(() => {
+                    btn.classList.remove('bg-red-600', 'border-red-400');
+                    if (feedback) feedback.innerText = "";
+                }, 1000);
             }
         };
 
         window.closeModal = () => { document.getElementById('task-modal').style.display = 'none'; };
 
-        // 身份验证
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                document.getElementById('user-id-display').innerText = user.uid.substring(0, 8);
-                const userRef = doc(db, 'artifacts', appId, 'users', user.uid, 'data', 'progress');
-                onSnapshot(userRef, (snap) => {
-                    if (snap.exists()) completedLevels = snap.data().completedLevels || [];
-                    renderGrid();
-                    document.getElementById('loading-overlay').style.display = 'none';
-                });
-            } else {
-                signInAnonymously(auth);
-            }
-        });
+        startApp();
     </script>
 </body>
 </html>
