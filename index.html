@@ -3,55 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sains Master AI: Misi 15 Hari (Cloud Save)</title>
+    <title>Sains Master AI: Misi 15 Hari</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poppins:wght@400;600;700&display=swap');
         
-        :root {
-            --game-gold: #FFD700;
-            --game-blue: #3498db;
-            --game-green: #2ecc71;
-            --game-purple: #9b59b6;
-        }
-
         body {
             font-family: 'Poppins', sans-serif;
             background-color: #0f172a;
             color: #e2e8f0;
         }
 
-        .pixel-font {
-            font-family: 'Press+Start+2P', cursive;
-        }
+        .pixel-font { font-family: 'Press+Start+2P', cursive; }
 
         .card {
             background: #1e293b;
             border: 4px solid #334155;
             transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
         }
 
         .card:hover:not(.locked) {
             transform: scale(1.05);
-            border-color: var(--game-blue);
+            border-color: #3498db;
             box-shadow: 0 0 20px rgba(52, 152, 219, 0.4);
         }
 
-        .card.locked {
-            opacity: 0.5;
-            filter: grayscale(1);
-            cursor: not-allowed;
-        }
-
-        .card.completed {
-            border-color: var(--game-green);
-            background: #064e3b;
-        }
-
-        .btn-action {
-            background: var(--game-blue);
-            box-shadow: 0 4px 0 #2980b9;
-        }
+        .card.locked { opacity: 0.5; filter: grayscale(1); cursor: not-allowed; }
+        .card.completed { border-color: #2ecc71; background: #064e3b; }
 
         .btn-gemini {
             background: linear-gradient(135deg, #6366f1, #a855f7);
@@ -63,32 +42,24 @@
             background: #334155;
             border-radius: 10px;
             overflow: hidden;
-            border: 2px solid #1e293b;
         }
 
         .progress-fill {
             height: 100%;
             background: linear-gradient(90deg, #3498db, #2ecc71);
             width: 0%;
-            transition: width 0.8s ease-in-out;
+            transition: width 0.8s ease;
         }
 
         .modal {
             display: none;
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.95);
+            background: rgba(0,0,0,0.9);
             z-index: 50;
             overflow-y: auto;
-        }
-
-        .ai-glow {
-            animation: glow 2s infinite alternate;
-        }
-
-        @keyframes glow {
-            from { box-shadow: 0 0 5px #a855f7; }
-            to { box-shadow: 0 0 20px #6366f1; }
+            align-items: center;
+            justify-content: center;
         }
 
         .spinner {
@@ -115,395 +86,151 @@
 </head>
 <body class="p-4 md:p-8">
 
-    <!-- Loading Screen -->
     <div id="loading-overlay">
         <div class="spinner w-12 h-12 mb-4"></div>
-        <p class="pixel-font text-xs text-blue-400">MEMUAT DATA PEJUANG...</p>
+        <p class="pixel-font text-[10px] text-blue-400">MEMUAT DATA...</p>
     </div>
 
-    <!-- Sound Toggle -->
-    <button onclick="toggleSound()" id="sound-btn" class="fixed bottom-6 right-6 z-[100] bg-slate-800 p-4 rounded-full border-2 border-slate-600 shadow-xl">
-        🔊 <span id="sound-status" class="text-xs ml-1 font-bold">ON</span>
-    </button>
-
-    <!-- Header -->
     <header class="text-center mb-12">
-        <div class="inline-block bg-indigo-900/30 px-4 py-1 rounded-full text-indigo-400 text-xs font-bold mb-4 border border-indigo-500/30">
-            Powered by Gemini & Cloud Save ✨
-        </div>
-        <h1 class="pixel-font text-2xl md:text-4xl text-yellow-400 mb-4 tracking-tighter drop-shadow-lg">Sains Master AI</h1>
-        <p class="text-slate-400 text-sm md:text-lg">ID Pelajar: <span id="user-id-display" class="text-indigo-300 font-mono">...</span></p>
+        <h1 class="pixel-font text-2xl md:text-3xl text-yellow-400 mb-4">Sains Master AI</h1>
+        <p class="text-slate-400 text-sm">ID Pelajar: <span id="user-id-display" class="text-indigo-300">...</span></p>
         
         <div class="max-w-md mx-auto mt-8 bg-slate-800/50 p-4 rounded-2xl border border-slate-700">
-            <div class="flex justify-between text-[10px] pixel-font text-slate-400 mb-3">
-                <span>XP: <span id="xp-display" class="text-white text-sm">0</span></span>
-                <span>LEVEL: <span id="lvl-display" class="text-white text-sm">1</span></span>
+            <div class="flex justify-between text-[10px] pixel-font text-slate-400 mb-2">
+                <span>XP: <span id="xp-display" class="text-white">0</span></span>
+                <span>PROGRESS: <span id="percent-display" class="text-white">0%</span></span>
             </div>
-            <div class="progress-bar">
-                <div id="progress-fill" class="progress-fill"></div>
-            </div>
+            <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
         </div>
     </header>
 
-    <!-- Levels Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8 mb-24" id="level-grid"></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-20" id="level-grid"></div>
 
-    <!-- Task Modal -->
-    <div id="task-modal" class="modal flex items-center justify-center p-4">
-        <div class="bg-slate-900 w-full max-w-3xl p-6 md:p-8 rounded-2xl border-2 border-slate-700 relative shadow-2xl">
-            <button onclick="closeModal()" class="absolute top-6 right-6 text-3xl font-light hover:text-red-500 transition-colors">&times;</button>
+    <div id="task-modal" class="modal p-4">
+        <div class="bg-slate-900 w-full max-w-2xl p-6 rounded-2xl border-2 border-slate-700 relative">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-2xl">&times;</button>
             <div id="modal-content"></div>
         </div>
     </div>
 
-    <!-- Firebase SDKs -->
-    <script type="importmap">
-    {
-      "imports": {
-        "firebase/app": "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js",
-        "firebase/auth": "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js",
-        "firebase/firestore": "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
-      }
-    }
-    </script>
-
+    <!-- Firebase & Logic -->
     <script type="module">
-        import { initializeApp } from 'firebase/app';
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from 'firebase/auth';
-        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from 'firebase/firestore';
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getFirestore, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
-        // --- CONFIG & INIT ---
+        // 注意：这里的配置在部署时会被环境自动替换
         const firebaseConfig = JSON.parse(__firebase_config);
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'sains-master-v3';
-        const apiKey = ""; // Gemini API Key
+        const apiKey = ""; // Gemini API Key 会由环境提供
 
-        let currentUser = null;
         let completedLevels = [];
-        let currentLevel = 1;
 
-        // --- QUESTION DATA (Same as before) ---
-        const questData = [
-            { day: 1, topic: "Bab 1: Biodiversiti (Vertebrata)", xp: 100,
-              qA: "Antara haiwan berikut, yang manakah merupakan poikiloterma?",
-              options: ["A. Penguin", "B. Katak", "C. Paus", "D. Kucing"], correct: 1,
-              qB: "Nyatakan 'Benar' atau 'Palsu'.\n1. Mamalia melakukan persenyawaan dalam.\n2. Burung adalah haiwan homoioterma.",
-              ansB: "1. Benar, 2. Benar",
-              qC: "Terangkan dua perbezaan ciri fizikal antara Ikan dan Reptilia.",
-              ansC: "1. Ikan bernafas melalui insang; Reptilia melalui peparu. 2. Ikan bersisik lembap; Reptilia bersisik kering."
-            },
-            { day: 2, topic: "Bab 1: Biodiversiti (Tumbuhan)", xp: 100,
-              qA: "Tumbuhan manakah mempunyai akar tunjang?",
-              options: ["A. Padi", "B. Jagung", "C. Keembung", "D. Rumput"], correct: 2,
-              qB: "Padankan: Monokotiledon vs Dikotiledon.",
-              ansB: "Monokotiledon: Padi/Jagung. Dikotiledon: Keembung/Bunga Raya.",
-              qC: "Bezakan urat daun tumbuhan monokotiledon dan dikotiledon.",
-              ansC: "Monokotiledon: Urat selari. Dikotiledon: Urat jejala."
-            },
-            { day: 3, topic: "Bab 2: Ekosistem (Kitar Nutrien)", xp: 100,
-              qA: "Gas manakah yang dibebaskan semasa proses respirasi?",
-              options: ["A. Oksigen", "B. Karbon dioksida"], correct: 1,
-              qB: "Lengkapkan kitar air: Penyejatan → ________ → Kerpasan.",
-              ansB: "Kondensasi (Condensation)",
-              qC: "Terangkan peranan pokok dalam mengurangkan kesan rumah hijau.",
-              ansC: "Pokok menyerap CO2 untuk fotosintesis, mengurangkan gas rumah hijau di atmosfera."
-            },
-            { day: 4, topic: "Bab 2: Ekosistem (Interaksi Organisma)", xp: 100,
-              qA: "Interaksi antara kutu dan kucing ialah...",
-              options: ["A. Mutualisme", "B. Parasitisme"], correct: 1,
-              qB: "Berikan contoh Komensalisme.",
-              ansB: "Ikan Remora dan Ikan Jerung.",
-              qC: "Lukiskan satu rantai makanan: Padi, Belalang, Katak, Ular.",
-              ansC: "Padi → Belalang → Katak → Ular"
-            },
-            { day: 5, topic: "Bab 2: Ekosistem (Kawalan Biologi)", xp: 100,
-              qA: "Haiwan manakah digunakan untuk mengawal tikus di ladang kelapa sawit?",
-              options: ["A. Kucing", "B. Burung Hantu"], correct: 1,
-              qB: "Nyatakan dua kebaikan kawalan biologi.",
-              ansB: "1. Mesra alam. 2. Kos rendah/Berterusan.",
-              qC: "Wajarkan penggunaan burung hantu berbanding racun.",
-              ansC: "Tiada pencemaran kimia dan tidak membunuh organisma lain secara tidak sengaja."
-            },
-            { day: 6, topic: "Bab 3: Nutrisi (Kelas Makanan)", xp: 100,
-              qA: "1g lemak membekalkan ____ kJ tenaga.",
-              options: ["A. 17", "B. 37", "C. 38"], correct: 1,
-              qB: "Penyakit kekurangan Vitamin A dan Vitamin C.",
-              ansB: "A: Rabun Malam. C: Scurvy.",
-              qC: "Cadangkan menu Suku-Suku Separuh.",
-              ansC: "Nasi(1/4), Ayam(1/4), Sayur(1/2)."
-            },
-            { day: 7, topic: "Bab 3: Nutrisi (Ujian Makanan)", xp: 100,
-              qA: "Larutan Benedict digunakan untuk menguji...",
-              options: ["A. Kanji", "B. Glukosa"], correct: 1,
-              qB: "Warna Iodin jika kanji hadir?",
-              ansB: "Biru Tua.",
-              qC: "Langkah menguji protein dengan reagen Millon.",
-              ansC: "Campur sampel + Millon, panaskan: Mendakan merah bata terhasil."
-            },
-            { day: 8, topic: "Bab 3: Nutrisi (Pencernaan)", xp: 100,
-              qA: "Di manakah proses pencernaan bermula?",
-              options: ["A. Perut", "B. Mulut"], correct: 1,
-              qB: "Enzim dalam air liur?",
-              ansB: "Amilase liur.",
-              qC: "Fungsi asid hidroklorik di perut.",
-              ansC: "Membunuh bakteria & mengaktifkan protease."
-            },
-            { day: 9, topic: "Bab 3: Nutrisi (Tiub Visking)", xp: 100,
-              qA: "Struktur usus kecil untuk penyerapan?",
-              options: ["A. Vilus", "B. Duodenum"], correct: 0,
-              qB: "Tiub Visking mewakili _________.",
-              ansB: "Dinding usus kecil.",
-              qC: "Mengapa kanji tidak meresap keluar dari tiub Visking?",
-              ansC: "Molekul kanji terlalu besar untuk liang seni tiub Visking."
-            },
-            { day: 10, topic: "Bab 3: Nutrisi (Penyahtinjaan)", xp: 100,
-              qA: "Masalah kesukaran membuang tinja?",
-              options: ["A. Gastritis", "B. Sembelit"], correct: 1,
-              qB: "Dua cara cegah sembelit.",
-              ansB: "1. Makan serat. 2. Minum air.",
-              qC: "Kepentingan pelawas dalam pencernaan.",
-              ansC: "Merangsang peristalsis untuk membuang tinja dengan lancar."
-            },
-            { day: 11, topic: "Bab 4: Kesihatan (Penyakit)", xp: 100,
-              qA: "Antara berikut, yang manakah penyakit berjangkit?",
-              options: ["A. Kanser", "B. Panau"], correct: 1,
-              qB: "3 cara penyakit merebak.",
-              ansB: "Udara, Air, Vektor.",
-              qC: "Cegah pembiakan nyamuk Aedes.",
-              ansC: "Tutup takungan air, letak Abate, bersihkan longkang."
-            },
-            { day: 12, topic: "Bab 4: Kesihatan (Pertahanan Badan)", xp: 100,
-              qA: "Kulit merupakan pertahanan peringkat...",
-              options: ["A. Pertama", "B. Kedua"], correct: 0,
-              qB: "Fungsi sel darah putih?",
-              ansB: "Membunuh kuman (Fagositosis/Antibodi).",
-              qC: "Beza Antigen dan Antibodi.",
-              ansC: "Antigen: Benda asing. Antibodi: Protein pertahanan."
-            },
-            { day: 13, topic: "Bab 4: Kesihatan (Keimunan)", xp: 100,
-              qA: "Vaksin menghasilkan keimunan...",
-              options: ["A. Aktif Buatan", "B. Pasif Buatan"], correct: 0,
-              qB: "Bentuk graf Keimunan Aktif Buatan.",
-              ansB: "Tangga menaik selepas setiap suntikan.",
-              qC: "Mengapa dos penggalak diperlukan?",
-              ansC: "Mengekalkan antibodi melebihi tahap keimunan."
-            },
-            { day: 14, topic: "Bab 5.1: Sifat Fizik Air (Elektrolisis)", xp: 100,
-              qA: "Takat didih air tulen?",
-              options: ["A. 0°C", "B. 100°C"], correct: 1,
-              qB: "Gas di katod (elektrolisis air)?",
-              ansB: "Hidrogen.",
-              qC: "Kesan garam pada takat lebur ais.",
-              ansC: "Merendahkan takat lebur ais."
-            },
-            { day: 15, topic: "Bab 5.1: Sifat Fizik Air (Penulenan Air)", xp: 100,
-              qA: "Kaedah bunuh kuman tapi tak buang bendasing?",
-              options: ["A. Penurasan", "B. Pendidihan"], correct: 1,
-              qB: "Label bahan filter air.",
-              ansB: "Pasir, Arang, Kerikil.",
-              qC: "Cara dapat air bersih semasa camping.",
-              ansC: "Pendidihan atau tapis guna pasir/arang/kain."
-            }
+        // 简化的题目数据
+        const quests = [
+            { day: 1, topic: "Biodiversiti", q: "Haiwan poikiloterma?", options: ["A. Kucing", "B. Katak"], correct: 1 },
+            { day: 2, topic: "Ekosistem", q: "Kitar air bermula dengan?", options: ["A. Penyejatan", "B. Kerpasan"], correct: 0 },
+            { day: 3, topic: "Nutrisi", q: "Vitamin C cegah?", options: ["A. Scurvy", "B. Riket"], correct: 0 },
+            { day: 4, topic: "Pencernaan", q: "Mula di mana?", options: ["A. Perut", "B. Mulut"], correct: 1 },
+            { day: 5, topic: "Kesihatan", q: "Penyakit berjangkit?", options: ["A. Panau", "B. Kanser"], correct: 0 },
+            { day: 6, topic: "Pertahanan", q: "Peringkat 1?", options: ["A. Kulit", "B. Antibodi"], correct: 0 },
+            { day: 7, topic: "Air", q: "Takat didih air tulen?", options: ["A. 100°C", "B. 90°C"], correct: 0 },
+            { day: 8, topic: "Tekanan", q: "Unit SI?", options: ["A. Pascal", "B. Newton"], correct: 0 },
+            { day: 9, topic: "Cahaya", q: "Laju cahaya?", options: ["A. 3x10^8 m/s", "B. 340 m/s"], correct: 0 },
+            { day: 10, topic: "Bintang", q: "Bintang terdekat?", options: ["A. Matahari", "B. Marikh"], correct: 0 },
+            { day: 11, topic: "Galaksi", q: "Nama galaksi kita?", options: ["A. Bima Sakti", "B. Andromeda"], correct: 0 },
+            { day: 12, topic: "Haba", q: "Haba mengalir dari?", options: ["A. Panas ke Sejuk", "B. Sejuk ke Panas"], correct: 0 },
+            { day: 13, topic: "Litar", q: "Arus diukur guna?", options: ["A. Ammeter", "B. Voltmeter"], correct: 0 },
+            { day: 14, topic: "Magnet", q: "Kutub sama akan?", options: ["A. Menolak", "B. Menarik"], correct: 0 },
+            { day: 15, topic: "Mesin", q: "Tuas Kelas 1?", options: ["A. Gunting", "B. Kereta sorong"], correct: 0 }
         ];
 
-        // --- CLOUD LOGIC ---
-        const initAuth = async () => {
-            try {
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-            } catch (e) { console.error("Auth failed", e); }
-        };
-
-        const loadProgress = (user) => {
-            if (!user) return;
-            const userDocRef = doc(db, 'artifacts', appId, 'users', user.uid, 'progress', 'status');
-            
-            // Listen to real-time updates
-            onSnapshot(userDocRef, (docSnap) => {
-                if (docSnap.exists()) {
-                    const data = docSnap.data();
-                    completedLevels = data.completedLevels || [];
-                    currentLevel = completedLevels.length + 1;
-                } else {
-                    completedLevels = [];
-                    currentLevel = 1;
-                }
-                updateUI();
-                initGrid();
-                document.getElementById('loading-overlay').style.display = 'none';
-            }, (err) => {
-                console.error("Firestore error", err);
-                document.getElementById('loading-overlay').style.display = 'none';
-            });
-        };
-
-        const saveProgress = async (day) => {
+        // 核心功能：保存进度
+        async function saveProgress(day) {
             if (!auth.currentUser) return;
             if (!completedLevels.includes(day)) {
                 completedLevels.push(day);
-                const userDocRef = doc(db, 'artifacts', appId, 'users', auth.currentUser.uid, 'progress', 'status');
-                await setDoc(userDocRef, { 
-                    completedLevels: completedLevels,
-                    lastUpdated: new Date().toISOString()
-                }, { merge: true });
+                const userRef = doc(db, 'artifacts', appId, 'users', auth.currentUser.uid, 'data', 'progress');
+                await setDoc(userRef, { completedLevels }, { merge: true });
             }
-        };
-
-        // --- AUDIO ENGINE ---
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        let soundEnabled = true;
-
-        window.playSound = (type) => {
-            if (!soundEnabled) return;
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            const now = audioCtx.currentTime;
-            if (type === 'click') {
-                osc.type = 'square'; osc.frequency.setValueAtTime(440, now);
-                gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-                osc.start(now); osc.stop(now + 0.1);
-            } else if (type === 'correct') {
-                osc.type = 'sine'; osc.frequency.setValueAtTime(523, now);
-                osc.frequency.exponentialRampToValueAtTime(880, now + 0.3);
-                gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-                osc.start(now); osc.stop(now + 0.3);
-            } else if (type === 'wrong') {
-                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(120, now);
-                gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0, now + 0.4);
-                osc.start(now); osc.stop(now + 0.4);
-            }
-        };
-
-        window.toggleSound = () => {
-            soundEnabled = !soundEnabled;
-            document.getElementById('sound-status').innerText = soundEnabled ? 'ON' : 'OFF';
-        };
-
-        // --- GEMINI AI ---
-        async function callGemini(prompt) {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-            });
-            const data = await res.json();
-            return data.candidates?.[0]?.content?.parts?.[0]?.text;
         }
 
-        window.askAIExplanation = async (topic, question) => {
-            const btn = document.getElementById('ai-explain-btn');
-            const box = document.getElementById('ai-response-box');
-            btn.disabled = true; btn.innerHTML = `<div class="spinner mx-auto"></div>`;
-            playSound('click');
-            try {
-                const explanation = await callGemini(`Jelaskan konsep sains ini untuk pelajar Form 2: ${topic}. Soalan: ${question}. Jawapan dalam Bahasa Melayu yang ringkas.`);
-                box.innerHTML = `<div class="bg-indigo-900/40 p-4 rounded-xl border border-indigo-400/30 text-sm text-indigo-100">✨ AI: ${explanation}</div>`;
-                box.classList.remove('hidden');
-            } catch (e) { box.innerHTML = `<p class="text-red-400">Error AI.</p>`; }
-            finally { btn.disabled = false; btn.innerHTML = `✨ AI Penjelasan`; }
-        };
-
-        // --- UI LOGIC ---
-        const initGrid = () => {
+        // 初始化网关
+        function renderGrid() {
             const grid = document.getElementById('level-grid');
             grid.innerHTML = '';
-            questData.forEach((q, i) => {
+            quests.forEach((q, i) => {
                 const day = i + 1;
-                const isLocked = day > currentLevel;
                 const isCompleted = completedLevels.includes(day);
-                const card = document.createElement('div');
-                card.className = `card p-6 rounded-3xl flex flex-col items-center text-center relative ${isLocked ? 'locked' : ''} ${isCompleted ? 'completed' : ''}`;
-                card.innerHTML = `
-                    <div class="text-[9px] pixel-font mb-4 text-slate-500">MISI ${day}</div>
-                    <div class="text-4xl mb-6">${isCompleted ? '👑' : isLocked ? '🔒' : '⭐'}</div>
-                    <h3 class="font-bold text-xs mb-6 h-10 flex items-center justify-center">${q.topic}</h3>
-                    <button onclick="window.openQuest(${day})" ${isLocked ? 'disabled' : ''} class="btn-action w-full py-3 px-4 rounded-xl font-bold text-[10px] pixel-font ${isLocked ? 'bg-slate-700' : ''}">
-                        ${isCompleted ? 'REPLAY' : isLocked ? 'LOCKED' : 'BATTLE'}
-                    </button>
+                const isLocked = day > (completedLevels.length + 1);
+                const div = document.createElement('div');
+                div.className = `card p-6 rounded-2xl text-center ${isLocked ? 'locked' : ''} ${isCompleted ? 'completed' : ''}`;
+                div.onclick = () => !isLocked && openQuest(day);
+                div.innerHTML = `
+                    <p class="text-[8px] pixel-font text-slate-500 mb-2">DAY ${day}</p>
+                    <div class="text-3xl mb-4">${isCompleted ? '✅' : isLocked ? '🔒' : '🎯'}</div>
+                    <p class="text-xs font-bold">${q.topic}</p>
                 `;
-                grid.appendChild(card);
+                grid.appendChild(div);
             });
-        };
-
-        const updateUI = () => {
+            
+            const progress = (completedLevels.length / 15) * 100;
+            document.getElementById('progress-fill').style.width = progress + '%';
+            document.getElementById('percent-display').innerText = Math.round(progress) + '%';
             document.getElementById('xp-display').innerText = completedLevels.length * 100;
-            document.getElementById('lvl-display').innerText = Math.min(15, currentLevel);
-            document.getElementById('progress-fill').style.width = (completedLevels.length / 15 * 100) + '%';
-        };
+        }
 
         window.openQuest = (day) => {
-            playSound('click');
-            const q = questData[day-1];
+            const q = quests[day-1];
             const content = document.getElementById('modal-content');
             content.innerHTML = `
-                <div class="space-y-6">
-                    <div class="flex justify-between items-start border-b border-slate-700 pb-4">
-                        <div><p class="pixel-font text-yellow-500 text-[10px]">MISI ${day}</p><h2 class="text-2xl font-bold">${q.topic}</h2></div>
-                        <button id="ai-explain-btn" onclick="window.askAIExplanation('${q.topic}', '${q.qA}')" class="btn-gemini px-4 py-2 rounded-full text-xs font-bold">✨ AI Penjelasan</button>
-                    </div>
-                    <div id="ai-response-box" class="hidden"></div>
-                    <div class="max-h-[50vh] overflow-y-auto space-y-6 pr-2">
-                        <section class="bg-slate-800/50 p-5 rounded-2xl">
-                            <p class="text-blue-400 font-bold text-xs mb-3">BHG A: OBJEKTIF</p>
-                            <p class="text-sm mb-4">${q.qA}</p>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                ${q.options.map((opt, i) => `<button onclick="window.checkA(this, ${i}, ${q.correct})" class="bg-slate-700 p-4 rounded-xl text-left text-sm hover:bg-slate-600">${opt}</button>`).join('')}
-                            </div>
-                        </section>
-                        <section class="bg-slate-800/50 p-5 rounded-2xl">
-                            <p class="text-green-400 font-bold text-xs mb-3">BHG B: STRUKTUR</p>
-                            <p class="text-sm mb-4">${q.qB}</p>
-                            <button onclick="window.toggleAns('ansB', this)" class="text-[10px] font-bold bg-slate-900 border border-green-500 text-green-400 px-3 py-1 rounded">LIHAT JAWAPAN</button>
-                            <div id="ansB" class="hidden mt-3 text-sm italic text-green-200">${q.ansB}</div>
-                        </section>
-                    </div>
-                    <div class="pt-6 border-t border-slate-800 flex justify-end">
-                        <button onclick="window.finishLevel(${day})" class="bg-green-600 px-10 py-4 rounded-2xl font-bold text-xs pixel-font">SELESAI MISI</button>
+                <h2 class="text-xl font-bold mb-4">Misi ${day}: ${q.topic}</h2>
+                <div class="bg-slate-800 p-4 rounded-xl mb-6">
+                    <p class="mb-4">${q.q}</p>
+                    <div class="grid gap-3">
+                        ${q.options.map((opt, i) => `
+                            <button onclick="checkAns(this, ${i}, ${q.correct}, ${day})" class="bg-slate-700 p-3 rounded-lg text-left hover:bg-slate-600 transition">
+                                ${opt}
+                            </button>
+                        `).join('')}
                     </div>
                 </div>
+                <div id="ai-box" class="hidden mt-4 p-3 bg-indigo-900/30 border border-indigo-500/30 rounded-lg text-sm italic"></div>
             `;
             document.getElementById('task-modal').style.display = 'flex';
         };
 
-        window.checkA = (btn, idx, correct) => {
-            if(idx === correct) { playSound('correct'); btn.style.background = '#059669'; }
-            else { playSound('wrong'); btn.style.background = '#dc2626'; }
-            Array.from(btn.parentElement.children).forEach(b => b.disabled = true);
-        };
-
-        window.toggleAns = (id, btn) => {
-            const el = document.getElementById(id);
-            const isHidden = el.classList.toggle('hidden');
-            btn.innerText = isHidden ? "LIHAT JAWAPAN" : "SEMBUNYIKAN";
-            playSound('click');
-        };
-
-        window.finishLevel = async (day) => {
-            await saveProgress(day);
-            window.closeModal();
-            playSound('correct');
+        window.checkAns = async (btn, idx, correct, day) => {
+            if (idx === correct) {
+                btn.classList.add('bg-green-600');
+                setTimeout(async () => {
+                    await saveProgress(day);
+                    closeModal();
+                }, 1000);
+            } else {
+                btn.classList.add('bg-red-600');
+            }
         };
 
         window.closeModal = () => { document.getElementById('task-modal').style.display = 'none'; };
 
-        // --- START ---
+        // 身份验证
         onAuthStateChanged(auth, (user) => {
             if (user) {
-                currentUser = user;
-                document.getElementById('user-id-display').innerText = user.uid.substring(0, 8) + "...";
-                loadProgress(user);
+                document.getElementById('user-id-display').innerText = user.uid.substring(0, 8);
+                const userRef = doc(db, 'artifacts', appId, 'users', user.uid, 'data', 'progress');
+                onSnapshot(userRef, (snap) => {
+                    if (snap.exists()) completedLevels = snap.data().completedLevels || [];
+                    renderGrid();
+                    document.getElementById('loading-overlay').style.display = 'none';
+                });
             } else {
-                initAuth();
+                signInAnonymously(auth);
             }
         });
-
-        window.addEventListener('click', () => { if (audioCtx.state === 'suspended') audioCtx.resume(); }, { once: true });
     </script>
 </body>
-</html>. 
+</html>
